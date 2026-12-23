@@ -1,15 +1,15 @@
-﻿import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { ArrowRight, Sparkles } from 'lucide-react'
-import { videos,categories } from '../data/videos'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowRight, Sparkles, UploadCloud } from 'lucide-react'
+import { categories } from '../data/videos'
 import VideoCard from '../components/VideoCard'
 import { getVideos } from '../lib/api'
-import { supabaseReady } from '../lib/supabase'
-export default function Home(){
- const [active,setActive]=useState('All'),[feed,setFeed]=useState(videos),[loading,setLoading]=useState(supabaseReady),[loadError,setLoadError]=useState('')
- const [params]=useSearchParams(),q=params.get('q')||''
- useEffect(()=>{let live=true;getVideos().then(remote=>{if(live&&remote)setFeed([...remote,...videos.filter(local=>!remote.some(item=>item.id===local.id))])}).catch(e=>{if(live)setLoadError(e.message||'Could not load videos')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
- const list=useMemo(()=>feed.filter(v=>(active==='All'||active==='Recently uploaded'||v.category===active)&&(!q||`${v.title} ${v.channel} ${v.category}`.toLowerCase().includes(q.toLowerCase()))),[active,q,feed])
- return <><div className="categories">{categories.map(c=><button onClick={()=>setActive(c)} key={c} className={`category ${active===c?'category-active':''}`}>{c}</button>)}</div><div className="page-heading"><div><div className="eyebrow"><Sparkles size={13}/> CURATED FOR YOU</div><h1>{q?`Results for “${q}”`:active==='All'?'Good afternoon, Jordan.':'Explore '+active}</h1><p>{loading?'Loading videos…':loadError?'Showing sample videos · '+loadError:q?`${list.length} videos found`:active==='All'?'A little inspiration for wherever your day takes you.':`The latest from the ${active.toLowerCase()} community.`}</p></div><button className="explore-link" onClick={()=>setActive('Recently uploaded')}>Explore all <ArrowRight size={16}/></button></div><section className="video-grid">{list.map((video,i)=><div key={video.id} className="card-animate" style={{animationDelay:`${Math.min(i,8)*45}ms`}}><VideoCard video={video}/></div>)}</section>{list.length===0&&!loading&&<div className="empty-state"><span>◌</span><h2>No videos found</h2><p>Try another search or browse a category.</p></div>}</>
-}
 
+export default function Home(){
+ const [active,setActive]=useState('All'),[feed,setFeed]=useState([]),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState('')
+ const [params]=useSearchParams(),q=params.get('q')||''
+ useEffect(()=>{let live=true;getVideos().then(videos=>{if(live)setFeed(videos)}).catch(error=>{if(live)setLoadError(error.message||'Could not load videos.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
+ const list=useMemo(()=>feed.filter(video=>(active==='All'||active==='Recently uploaded'||video.category===active)&&(!q||`${video.title} ${video.channel} ${video.category}`.toLowerCase().includes(q.toLowerCase()))),[active,q,feed])
+ const emptyTitle=q?'No matching videos':active==='All'?'No videos yet':`No ${active.toLowerCase()} videos yet`
+ return <><div className="categories">{categories.map(category=><button onClick={()=>setActive(category)} key={category} className={`category ${active===category?'category-active':''}`}>{category}</button>)}</div><div className="page-heading"><div><div className="eyebrow"><Sparkles size={13}/> STREAMTUBE VIDEOS</div><h1>{q?`Search results for “${q}”`:active==='All'?'Discover videos':'Explore '+active}</h1><p>{loading?'Loading uploaded videos…':loadError?loadError:q?`${list.length} videos found`:`${list.length} videos available`}</p></div><button className="explore-link" onClick={()=>setActive('Recently uploaded')}>Explore all <ArrowRight size={16}/></button></div>{list.length>0?<section className="video-grid">{list.map((video,index)=><div key={video.id} className="card-animate" style={{animationDelay:`${Math.min(index,8)*45}ms`}}><VideoCard video={video}/></div>)}</section>:!loading&&<div className="empty-state"><span><UploadCloud size={28}/></span><h2>{emptyTitle}</h2><p>{q?'Try a different search, or be the first to publish a video.':'Be the first to share a video in this feed.'}</p><Link className="upload-submit empty-upload-link" to="/upload"><UploadCloud size={16}/> Upload a video</Link></div>}</>
+}
